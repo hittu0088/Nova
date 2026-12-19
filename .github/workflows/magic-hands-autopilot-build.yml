@@ -4,8 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'magic-hands-v6-autopilot-single-app-resume.zip'
-      - 'magic-hands-v6-autopilot/**'
+      - 'magic-hands-v8-send-and-reply-fix.zip'
       - '.github/workflows/magic-hands-autopilot-build.yml'
 
 permissions:
@@ -17,11 +16,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Extract uploaded project ZIP
+      - name: Extract V8 project ZIP
         run: |
-          mkdir -p magic-hands-v6-autopilot
-          unzip -o magic-hands-v6-autopilot-single-app-resume.zip -d /tmp/mh-source
-          cp -a /tmp/mh-source/magic_hands_reconstruction/. magic-hands-v6-autopilot/
+          mkdir -p magic-hands-v8
+          unzip -o magic-hands-v8-send-and-reply-fix.zip -d /tmp/mh-source
+          cp -a /tmp/mh-source/magic_hands_reconstruction/. magic-hands-v8/
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -36,12 +35,12 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Build debug APK
-        working-directory: magic-hands-v6-autopilot/source
+        working-directory: magic-hands-v8/source
         run: gradle --no-daemon assembleDebug
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: magic-hands-v6-autopilot-debug-apk
-          path: magic-hands-v6-autopilot/source/app/build/outputs/apk/debug/*.apk
+          name: magic-hands-v8-debug-apk
+          path: magic-hands-v8/source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
