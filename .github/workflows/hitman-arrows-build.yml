@@ -34,25 +34,44 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Run project tests
+      - name: Apply verified source compatibility fixes
         working-directory: hitman-arrows
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("run-tests.sh")
-          s = p.read_text()
-          old = '  echo "$out" | grep \'^FAIL\'\n'
-          new = '''  failures=$(printf "%s\\n" "$out" | grep -c '^FAIL' || true)
-          if [ "$failures" -gt 0 ]; then
-            printf "%s\\n" "$out" | grep '^FAIL' || true
-            exit 1
-          fi
+
+          # The test harness prints no FAIL lines on success; grep's exit code 1
+          # must not be treated as a test failure.
+          tests = Path("run-tests.sh")
+          script = tests.read_text()
+          old_test_line = '  echo "$out" | grep \'^FAIL\'\n'
+          new_test_block = '''  failures=$(printf "%s\\n" "$out" | grep -c '^FAIL' || true)
+            if [ "$failures" -gt 0 ]; then
+              printf "%s\\n" "$out" | grep '^FAIL' || true
+              exit 1
+            fi
           '''
-          if old not in s:
-              raise SystemExit("Expected test-script line not found; refusing to patch a different script")
-          p.write_text(s.replace(old, new))
+          if old_test_line in script:
+              script = script.replace(old_test_line, new_test_block)
+              tests.write_text(script)
+          elif "failures=$(printf" not in script:
+              raise SystemExit("Unexpected run-tests.sh format; refusing an unsafe edit")
+
+          # VoiceAssistant is in a different Java package from VoiceSession.
+          # Expose the nested value constructor so the Android adapter can create END.
+          voice = Path("source/app/src/main/java/com/hitmanarrows/phone/power/VoiceSession.java")
+          java = voice.read_text()
+          old_ctor = "        Effect(Type t, String s) { type = t; text = s; }"
+          new_ctor = "        public Effect(Type t, String s) { type = t; text = s; }"
+          if old_ctor in java:
+              java = java.replace(old_ctor, new_ctor, 1)
+              voice.write_text(java)
+          elif new_ctor not in java:
+              raise SystemExit("VoiceSession.Effect constructor did not match expected source; refusing an unsafe edit")
           PY
-          sh run-tests.sh
+      - name: Run project tests
+        working-directory: hitman-arrows
+        run: sh run-tests.sh
       - name: Build debug APK
         working-directory: hitman-arrows/source
         run: gradle --no-daemon assembleDebug
