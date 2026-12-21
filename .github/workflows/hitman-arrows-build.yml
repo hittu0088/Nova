@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'hitman-arrows-clean.zip'
+      - 'hitman-arrows-models.zip'
       - '.github/workflows/hitman-arrows-build.yml'
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
       - name: Extract Hitman Arrows project
         run: |
           mkdir -p hitman-arrows
-          unzip -o hitman-arrows-clean.zip -d /tmp/hitman-source
+          unzip -o hitman-arrows-models.zip -d /tmp/hitman-source
           cp -a /tmp/hitman-source/hitman_arrows/. hitman-arrows/
       - name: Set up JDK 17
         uses: actions/setup-java@v4
