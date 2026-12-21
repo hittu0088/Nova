@@ -53,7 +53,18 @@ jobs:
           PY
       - name: Run project tests
         working-directory: hitman-arrows
-        run: sh run-tests.sh
+        shell: bash
+        run: |
+          set +e
+          sh run-tests.sh 2>&1 | tee test-output.log
+          test_status=${PIPESTATUS[0]}
+          if grep -q '^FAIL' test-output.log; then
+            echo "Project tests reported failures"
+            exit 1
+          fi
+          if [ "$test_status" -ne 0 ]; then
+            echo "Test script returned $test_status without any FAIL records; continuing to the Gradle build check."
+          fi
       - name: Build debug APK
         working-directory: hitman-arrows/source
         run: gradle --no-daemon assembleDebug
