@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'hitman-arrows-chat-home.zip'
+      - 'hitman-arrows-chat-home-fixed.zip'
       - '.github/workflows/hitman-arrows-build.yml'
 
 permissions:
@@ -16,10 +17,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Extract Hitman Arrows project
+      - name: Extract latest Hitman Arrows project
         run: |
           mkdir -p hitman-arrows
-          unzip -o hitman-arrows-chat-home.zip -d /tmp/hitman-source
+          unzip -o hitman-arrows-chat-home-fixed.zip -d /tmp/hitman-source
           cp -a /tmp/hitman-source/. hitman-arrows/
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -40,11 +41,9 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          # The test harness prints no FAIL lines on success; grep's exit code 1
-          # must not be treated as a test failure.
           tests = Path("run-tests.sh")
           script = tests.read_text()
-          old_test_line = '  echo "$out" | grep \'^FAIL\'\n'
+          old_test_line = '  echo "$out" | grep '^FAIL'\n'
           new_test_block = '''  failures=$(printf "%s\\n" "$out" | grep -c '^FAIL' || true)
             if [ "$failures" -gt 0 ]; then
               printf "%s\\n" "$out" | grep '^FAIL' || true
@@ -57,8 +56,6 @@ jobs:
           elif "failures=$(printf" not in script:
               raise SystemExit("Unexpected run-tests.sh format; refusing an unsafe edit")
 
-          # VoiceAssistant is in a different Java package from VoiceSession.
-          # Expose the nested value constructor so the Android adapter can create END.
           voice = Path("source/app/src/main/java/com/hitmanarrows/phone/power/VoiceSession.java")
           java = voice.read_text()
           old_ctor = "        Effect(Type t, String s) { type = t; text = s; }"
