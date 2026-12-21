@@ -36,7 +36,23 @@ jobs:
           gradle-version: '8.7'
       - name: Run project tests
         working-directory: hitman-arrows
-        run: sh run-tests.sh
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("run-tests.sh")
+          s = p.read_text()
+          old = '  echo "$out" | grep \'^FAIL\'\n'
+          new = '''  failures=$(printf "%s\\n" "$out" | grep -c '^FAIL' || true)
+          if [ "$failures" -gt 0 ]; then
+            printf "%s\\n" "$out" | grep '^FAIL' || true
+            exit 1
+          fi
+          '''
+          if old not in s:
+              raise SystemExit("Expected test-script line not found; refusing to patch a different script")
+          p.write_text(s.replace(old, new))
+          PY
+          sh run-tests.sh
       - name: Build debug APK
         working-directory: hitman-arrows/source
         run: gradle --no-daemon assembleDebug
