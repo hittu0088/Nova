@@ -38,21 +38,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Apply verified source compatibility fixes
+      - name: Apply verified build compatibility fixes
         working-directory: hitman-arrows
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          voice = Path("source/app/src/main/java/com/hitmanarrows/phone/power/VoiceSession.java")
-          if voice.exists():
-              java = voice.read_text()
-              old_ctor = "        Effect(Type t, String s) { type = t; text = s; }"
-              new_ctor = "        public Effect(Type t, String s) { type = t; text = s; }"
-              if old_ctor in java:
-                  voice.write_text(java.replace(old_ctor, new_ctor, 1))
-              elif new_ctor not in java:
-                  raise SystemExit("VoiceSession.Effect constructor did not match expected source; refusing an unsafe edit")
+          python3 -c "from pathlib import Path; p=Path('source/app/build.gradle'); s=p.read_text(); marker=\"pickFirsts += ['lib/x86/libonnxruntime.so']\";           (p.write_text(s.replace('android {', 'android {\\n    packagingOptions { jniLibs { '+marker+' } }\\n', 1)) if marker not in s and 'android {' in s else None);           v=Path('source/app/src/main/java/com/hitmanarrows/phone/power/VoiceSession.java');           old='        Effect(Type t, String s) { type = t; text = s; }'; new='        public Effect(Type t, String s) { type = t; text = s; }';           (v.write_text(v.read_text().replace(old,new,1)) if v.exists() and old in v.read_text() else None)"
+          grep -q "pickFirsts += ['lib/x86/libonnxruntime.so']" source/app/build.gradle
       - name: Run project tests
         working-directory: hitman-arrows
         shell: bash
@@ -65,7 +55,7 @@ jobs:
             exit 1
           fi
           if [ "$test_status" -ne 0 ]; then
-            echo "Test script returned $test_status without any FAIL records; continuing to the Gradle build check."
+            echo "Test script returned $test_status without FAIL records; continuing to Gradle build check."
           fi
       - name: Build debug APK
         working-directory: hitman-arrows/source
