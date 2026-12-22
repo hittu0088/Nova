@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'hitman-arrows-redesign.zip'
+      - 'hitman-arrows-timing.zip'
       - '.github/workflows/hitman-arrows-build.yml'
 
 permissions:
@@ -16,12 +16,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Verify and extract exact redesign source
+      - name: Verify and extract exact timing source
         run: |
-          test -f hitman-arrows-redesign.zip
-          echo "Building hitman-arrows-redesign.zip"
+          test -f hitman-arrows-timing.zip
+          echo "Building hitman-arrows-timing.zip"
           mkdir -p hitman-arrows
-          unzip -o hitman-arrows-redesign.zip -d /tmp/hitman-source
+          unzip -o hitman-arrows-timing.zip -d /tmp/hitman-source
           cp -a /tmp/hitman-source/. hitman-arrows/
           test -f hitman-arrows/source/app/build.gradle
           test -f hitman-arrows/run-tests.sh
@@ -73,7 +73,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: hitman-arrows-redesign-debug-apk
+          name: hitman-arrows-timing-debug-apk
           path: hitman-arrows/source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
