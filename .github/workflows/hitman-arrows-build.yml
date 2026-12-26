@@ -41,6 +41,7 @@ jobs:
         working-directory: hitman-arrows
         run: |
           python3 -c "from pathlib import Path; p=Path('source/app/src/main/java/com/hitmanarrows/phone/power/VoiceSession.java'); s=p.read_text(); old='        Effect(Type t, String s) { type = t; text = s; }'; new='        public Effect(Type t, String s) { type = t; text = s; }'; p.write_text(s.replace(old,new,1) if old in s else s)"
+          python3 -c "from pathlib import Path; p=Path('source/app/build.gradle'); s=p.read_text(); old=\"packaging { jniLibs { pickFirsts += '**/libc++_shared.so' } }\"; new=\"packaging { jniLibs { pickFirsts += '**/libc++_shared.so'; pickFirsts += 'lib/x86/libonnxruntime.so' } }\"; p.write_text(s.replace(old,new,1) if old in s else s)"
       - name: Run project tests
         working-directory: hitman-arrows
         shell: bash
